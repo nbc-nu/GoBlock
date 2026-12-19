@@ -12,14 +12,16 @@ permissions:
 jobs:
   build-and-deploy:
     runs-on: ubuntu-latest
+    env:
+      NODE_OPTIONS: --openssl-legacy-provider
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
         with:
-          node-version: 20
-      - run: npm ci --legacy-peer-deps || npm install --legacy-peer-deps
+          node-version: 22
+      - run: npm install --legacy-peer-deps
       - run: npm run build
-      - uses: actions/upload-pages-artifact@v3
+      - uses: actions/upload-pages-artifact@v4
         with:
-          path: ./packages/scratch-gui/build
+          path: ./build
       - uses: actions/deploy-pages@v4
