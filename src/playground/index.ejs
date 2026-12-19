@@ -23,9 +23,8 @@
       <noscript><iframe src="https://www.googletagmanager.com/ns.html?id=<%- htmlWebpackPlugin.options.gtm_id %><%= htmlWebpackPlugin.options.gtm_env_auth %>" height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
       <!-- End Google Tag Manager (noscript) -->
     <% } %>
-<script>
+    <script>
   (function () {
-    // Corrige caso o usuário digite # direto na URL sem %23
     const rawSearch = window.location.href.split('?')[1] || '';
     const fixedSearch = rawSearch.replace(/#/g, '%23');
     const params = new URLSearchParams(fixedSearch);
@@ -34,11 +33,12 @@
     const modName = params.get('mod') || 'GoBlock';
     let themeColor = params.get('cor') || params.get('color');
     const bgColor = params.get('fundo') || params.get('bg');
+    const welcomeMsg = params.get('msg') || 'Bem-vindo ao ' + modName + '!';
+    const noMsg = params.get('sem_msg') === '1';
     const hideTutorials = params.get('sem_tutoriais') === '1';
     const hideHeader = params.get('sem_barra') === '1';
     const blocksOnly = params.get('so_blocos') === '1';
 
-    // Se passar hex sem #, ex: ?cor=000 ou ?cor=ff0000, adiciona o # automaticamente
     if (themeColor && /^[0-9a-fA-F]{3,6}$/.test(themeColor)) {
       themeColor = '#' + themeColor;
     }
@@ -63,23 +63,19 @@
       }
     `;
 
-    // Tema / Cor principal (?cor=red ou ?cor=000)
     if (themeColor) {
       css += `
-        [class*="menu-bar_menu-bar"] {
+        [class*="menu-bar_menu-bar"],
+        [class*="loader_background"] {
           background-color: ${themeColor} !important;
         }
         [class*="gui_tab_"][class*="gui_is-selected"],
         [class*="stage-header_stage-button-toggled-off"] svg {
           color: ${themeColor} !important;
         }
-        [class*="loader_background"] {
-          background-color: ${themeColor} !important;
-        }
       `;
     }
 
-    // Cor de fundo da área de trabalho (?fundo=1e1e1e)
     if (bgColor) {
       const fixedBg = /^[0-9a-fA-F]{3,6}$/.test(bgColor) ? '#' + bgColor : bgColor;
       css += `
@@ -90,22 +86,16 @@
       `;
     }
 
-    // Funções extras por parâmetro
-    if (hideTutorials) {
-      css += `[class*="menu-bar_tutorials-button"] { display: none !important; }`;
-    }
-    if (hideHeader) {
-      css += `[class*="menu-bar_menu-bar"] { display: none !important; }`;
-    }
-    if (blocksOnly) {
-      css += `[class*="gui_stage-and-target-wrapper"] { display: none !important; }`;
-    }
+    if (hideTutorials) css += `[class*="menu-bar_tutorials-button"] { display: none !important; }`;
+    if (hideHeader) css += `[class*="menu-bar_menu-bar"] { display: none !important; }`;
+    if (blocksOnly) css += `[class*="gui_stage-and-target-wrapper"] { display: none !important; }`;
 
     style.textContent = css;
     document.head.appendChild(style);
 
-    // 3. Troca o logo pelo nome do mod SEM remover o elemento do React
+    // 3. Troca o logo pelo nome e cria a janela de boas-vindas ao entrar
     window.addEventListener('DOMContentLoaded', () => {
+      // Substitui o logo sem quebrar o React
       const interval = setInterval(() => {
         const logo = document.querySelector('[class*="menu-bar_scratch-logo"]');
         if (logo && logo.parentElement && !document.getElementById('custom-mod-title')) {
@@ -118,9 +108,34 @@
           clearInterval(interval);
         }
       }, 200);
+
+      // Mostra a mensagem de boas-vindas (a menos que ?sem_msg=1 esteja na URL)
+      if (!noMsg && welcomeMsg) {
+        const overlay = document.createElement('div');
+        overlay.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,0.55);display:flex;align-items:center;justify-content:center;z-index:99999;font-family:sans-serif;';
+
+        const box = document.createElement('div');
+        box.style.cssText = 'background:#fff;padding:24px;border-radius:12px;max-width:360px;width:90%;text-align:center;box-shadow:0 8px 25px rgba(0,0,0,0.3);';
+
+        const title = document.createElement('h2');
+        title.textContent = modName;
+        title.style.cssText = 'margin:0 0 10px;color:' + (themeColor || '#4d97ff') + ';font-size:22px;';
+
+        const text = document.createElement('p');
+        text.textContent = welcomeMsg;
+        text.style.cssText = 'margin:0 0 20px;color:#333;font-size:15px;line-height:1.4;';
+
+        const btn = document.createElement('button');
+        btn.textContent = 'Começar';
+        btn.style.cssText = 'background:' + (themeColor || '#4d97ff') + ';color:#fff;border:none;padding:10px 24px;border-radius:8px;font-size:15px;font-weight:bold;cursor:pointer;';
+        btn.onclick = () => overlay.remove();
+
+        box.append(title, text, btn);
+        overlay.appendChild(box);
+        document.body.appendChild(overlay);
+      }
     });
   })();
 </script>
-
   </body>
 </html>
