@@ -23,92 +23,6 @@
       <noscript><iframe src="https://www.googletagmanager.com/ns.html?id=<%- htmlWebpackPlugin.options.gtm_id %><%= htmlWebpackPlugin.options.gtm_env_auth %>" height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
       <!-- End Google Tag Manager (noscript) -->
     <% } %>
-<script>
-  (function () {
-    const rawSearch = window.location.href.split('?')[1] || '';
-    const fixedSearch = rawSearch.replace(/#/g, '%23');
-    const params = new URLSearchParams(fixedSearch);
-
-    // 1. Parâmetros disponíveis
-    const modName = params.get('mod') || 'GoBlock';
-    let themeColor = params.get('cor') || params.get('color');
-    const bgColor = params.get('fundo') || params.get('bg');
-    const welcomeMsg = params.get('msg');
-    const msgTitle = params.get('titulo') || params.get('title') || modName;
-    const hideTutorials = params.get('sem_tutoriais') === '1';
-    const hideHeader = params.get('sem_barra') === '1';
-    const blocksOnly = params.get('so_blocos') === '1';
-
-    if (themeColor && /^[0-9a-fA-F]{3,6}$/.test(themeColor)) {
-      themeColor = '#' + themeColor;
-    }
-
-    document.title = modName;
-
-    // 2. CSS dinâmico (Esconde Share, See Project Page, Pastinha e Conta)
-    const style = document.createElement('style');
-    let css = `
-      [class*="menu-bar_share-button"],
-      [class*="share-button_share-button"],
-      [class*="menu-bar_community-button"],
-      [class*="community-button_community-button"],
-      [class*="menu-bar_mystuff-button"],
-      [class*="mystuff-button"],
-      [class*="menu-bar_account-nav"],
-      [class*="menu-bar_login-button"],
-      [class*="menu-bar_join-button"],
-      a[href*="/mystuff"],
-      a[href*="/projects/"] {
-        display: none !important;
-      }
-    `;
-
-    if (themeColor) {
-      css += `
-        [class*="menu-bar_menu-bar"],
-        [class*="loader_background"] {
-          background-color: ${themeColor} !important;
-        }
-        [class*="gui_tab_"][class*="gui_is-selected"],
-        [class*="stage-header_stage-button-toggled-off"] svg {
-          color: ${themeColor} !important;
-        }
-      `;
-    }
-
-    if (bgColor) {
-      const fixedBg = /^[0-9a-fA-F]{3,6}$/.test(bgColor) ? '#' + bgColor : bgColor;
-      css += `
-        .blocklySvg,
-        [class*="gui_body-wrapper"] {
-          background-color: ${fixedBg} !important;
-        }
-      `;
-    }
-
-    if (hideTutorials) css += `[class*="menu-bar_tutorials-button"] { display: none !important; }`;
-    if (hideHeader) css += `[class*="menu-bar_menu-bar"] { display: none !important; }`;
-    if (blocksOnly) css += `[class*="gui_stage-and-target-wrapper"] { display: none !important; }`;
-
-    style.textContent = css;
-    document.head.appendChild(style);
-
-    // Busca exata das classes compiladas do Scratch (evitando pegar prefixos parciais)
-    function findScratchClass(exactPrefix) {
-      const regex = new RegExp('\\.([a-zA-Z0-9_-]*' + exactPrefix + '_[a-zA-Z0-9_-]+)');
-      for (const sheet of document.styleSheets) {
-        try {
-          for (const rule of sheet.cssRules) {
-            if (rule.selectorText) {
-              const match = rule.selectorText.match(regex);
-              if (match) return match[1];
-            }
-          }
-        } catch (e) {}
-      }
-      return '';
-    }
-
     // 3. Troca o logo pelo nome e monta o modal usando as classes CSS reais do projeto
     window.addEventListener('DOMContentLoaded', () => {
       const interval = setInterval(() => {
@@ -147,7 +61,7 @@
           modal.style.maxWidth = '480px';
           modal.style.width = '90%';
 
-          // Cabeçalho oficial com as 3 colunas (espaçador, título branco no meio, X na direita)
+          // Cabeçalho oficial
           const header = document.createElement('div');
           if (headerCls) header.className = headerCls;
           if (themeColor) header.style.backgroundColor = themeColor;
@@ -157,16 +71,15 @@
 
           const titleDiv = document.createElement('div');
           titleDiv.className = [headerItemCls, headerTitleCls].filter(Boolean).join(' ');
+          titleDiv.style.justifyContent = 'center';
           titleDiv.textContent = msgTitle;
 
           const closeWrapper = document.createElement('div');
           closeWrapper.className = [headerItemCls, headerCloseCls].filter(Boolean).join(' ');
 
+          // Div vazia para usar apenas o ícone SVG oficial do Scratch sem duplicar o X
           const closeBtn = document.createElement('div');
           if (closeBtnCls) closeBtn.className = closeBtnCls;
-          closeBtn.innerHTML = '&#10005;';
-          closeBtn.style.color = '#ffffff';
-          closeBtn.style.fontWeight = 'bold';
           closeBtn.onclick = () => overlay.remove();
 
           closeWrapper.appendChild(closeBtn);
@@ -184,7 +97,7 @@
           upperArea.textContent = welcomeMsg;
 
           const bottomArea = document.createElement('div');
-          if (bottomAreaCls) bottomArea.className = bottomAreaCls;
+          if (bottomAreaCls) bottomAreaCls.className = bottomAreaCls;
           bottomArea.style.padding = '1.25rem';
           bottomArea.style.justifyContent = 'center';
 
