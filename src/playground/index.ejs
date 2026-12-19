@@ -23,5 +23,58 @@
       <noscript><iframe src="https://www.googletagmanager.com/ns.html?id=<%- htmlWebpackPlugin.options.gtm_id %><%= htmlWebpackPlugin.options.gtm_env_auth %>" height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
       <!-- End Google Tag Manager (noscript) -->
     <% } %>
+    <script>
+  (function () {
+    const params = new URLSearchParams(window.location.search);
+    const modName = params.get('mod') || 'GoBlock';
+    const mainColor = params.get('cor');
+
+    // Muda o título da aba do navegador
+    document.title = modName;
+
+    // Aplica a cor personalizada e esconde Conta, Share e See Project Page
+    const style = document.createElement('style');
+    let css = `
+      /* Esconde Share, See Project Page, Entrar e Conta */
+      [class*="menu-bar_share-button"],
+      [class*="menu-bar_community-button"],
+      [class*="community-button_community-button"],
+      [class*="menu-bar_account-nav"],
+      [class*="menu-bar_login-button"],
+      [class*="menu-bar_join-button"] {
+        display: none !important;
+      }
+    `;
+
+    if (mainColor) {
+      css += `
+        /* Aplica a cor passada em ?cor= na barra superior e nos destaques */
+        [class*="menu-bar_menu-bar"] {
+          background-color: ${mainColor} !important;
+        }
+        [class*="gui_tab_"][class*="gui_is-selected"] {
+          color: ${mainColor} !important;
+        }
+      `;
+    }
+
+    style.textContent = css;
+    document.head.appendChild(style);
+
+    // Coloca o nome do mod no lugar do logotipo do Scratch na barra superior
+    window.addEventListener('DOMContentLoaded', () => {
+      const interval = setInterval(() => {
+        const logo = document.querySelector('[class*="menu-bar_scratch-logo"]');
+        if (logo) {
+          const badge = document.createElement('span');
+          badge.textContent = modName;
+          badge.style.cssText = 'color: white; font-weight: bold; font-size: 18px; padding: 0 10px; font-family: sans-serif;';
+          logo.replaceWith(badge);
+          clearInterval(interval);
+        }
+      }, 200);
+    });
+  })();
+</script>
   </body>
 </html>
