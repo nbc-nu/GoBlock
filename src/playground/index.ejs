@@ -23,7 +23,7 @@
       <noscript><iframe src="https://www.googletagmanager.com/ns.html?id=<%- htmlWebpackPlugin.options.gtm_id %><%= htmlWebpackPlugin.options.gtm_env_auth %>" height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
       <!-- End Google Tag Manager (noscript) -->
     <% } %>
-   <script>
+<script>
   (function () {
     const rawSearch = window.location.href.split('?')[1] || '';
     const fixedSearch = rawSearch.replace(/#/g, '%23');
@@ -93,7 +93,7 @@
     style.textContent = css;
     document.head.appendChild(style);
 
-    // 3. Troca o logo pelo nome e cria o modal estilo Scratch 3.0 apenas se ?msg= existir
+    // 3. Troca o logo pelo nome e cria o modal de aviso no estilo Scratch 3.0
     window.addEventListener('DOMContentLoaded', () => {
       const interval = setInterval(() => {
         const logo = document.querySelector('[class*="menu-bar_scratch-logo"]');
@@ -108,17 +108,15 @@
         }
       }, 200);
 
-      // Só exibe o modal se ?msg= foi informado e não está vazio
+      // Só exibe o aviso se ?msg= foi passado na URL
       if (welcomeMsg && welcomeMsg.trim() !== '') {
-        // Fundo escuro translúcido padrão dos modais do Scratch 3.0
         const overlay = document.createElement('div');
         overlay.style.cssText = 'position:fixed;inset:0;background-color:rgba(0,0,0,0.45);display:flex;align-items:center;justify-content:center;z-index:99999;font-family:"Helvetica Neue",Helvetica,Arial,sans-serif;';
 
-        // Caixa do modal com a borda translúcida externa característica do Scratch
         const modal = document.createElement('div');
-        modal.style.cssText = 'background:#ffffff;border-radius:0.5rem;border:4px solid rgba(255,255,255,0.25);background-clip:padding-box;max-width:420px;width:90%;overflow:hidden;box-shadow:0 0 0 4px rgba(255,255,255,0.25), 0 8px 20px rgba(0,0,0,0.25);';
+        modal.style.cssText = 'background:#ffffff;border-radius:0.5rem;border:4px solid rgba(255,255,255,0.25);background-clip:padding-box;width:440px;max-width:92%;overflow:hidden;box-shadow:0 0 0 4px rgba(255,255,255,0.25), 0 8px 20px rgba(0,0,0,0.25);display:flex;flex-direction:column;';
 
-        // Cabeçalho colorido do modal (igual aos pop-ups de Extensões/Tutoriais do Scratch)
+        // Cabeçalho com a cor do tema
         const header = document.createElement('div');
         header.style.cssText = `background-color:${activeColor};color:#ffffff;height:3.125rem;display:flex;align-items:center;justify-content:space-between;padding:0 1rem;font-weight:bold;font-size:1rem;`;
 
@@ -126,33 +124,34 @@
         titleSpan.textContent = modName;
 
         const closeBtn = document.createElement('button');
-        closeBtn.textContent = '✕';
-        closeBtn.style.cssText = 'background:rgba(0,0,0,0.15);border:none;color:#ffffff;width:1.75rem;height:1.75rem;border-radius:50%;font-size:0.85rem;font-weight:bold;cursor:pointer;display:flex;align-items:center;justify-content:center;';
+        closeBtn.innerHTML = '&#10005;';
+        closeBtn.style.cssText = 'background:rgba(0,0,0,0.15);border:none;color:#ffffff;width:1.75rem;height:1.75rem;border-radius:50%;font-size:0.8rem;font-weight:bold;cursor:pointer;display:flex;align-items:center;justify-content:center;';
         closeBtn.onclick = () => overlay.remove();
 
         header.append(titleSpan, closeBtn);
 
-        // Corpo claro do modal
+        // Corpo com fundo lilás claro do Scratch e texto
         const body = document.createElement('div');
-        body.style.cssText = 'padding:1.5rem;color:#575e75;font-size:0.95rem;line-height:1.5;text-align:center;background:#ffffff;';
+        body.style.cssText = 'background-color:#f2f0ff;padding:1.75rem 2rem;color:#575e75;font-size:1rem;line-height:1.5;text-align:center;';
+        body.textContent = welcomeMsg;
 
-        const text = document.createElement('p');
-        text.textContent = welcomeMsg;
-        text.style.cssText = 'margin:0 0 1.25rem 0;';
+        // Rodapé branco com botão OK
+        const footer = document.createElement('div');
+        footer.style.cssText = 'background-color:#ffffff;padding:1rem;display:flex;justify-content:center;';
 
-        // Botão estilo Scratch 3.0
         const okBtn = document.createElement('button');
         okBtn.textContent = 'OK';
-        okBtn.style.cssText = `background-color:${activeColor};color:#ffffff;border:none;padding:0.65rem 1.75rem;border-radius:0.25rem;font-size:0.875rem;font-weight:bold;cursor:pointer;`;
+        okBtn.style.cssText = `background-color:${activeColor};color:#ffffff;border:none;padding:0.6rem 2rem;border-radius:0.5rem;font-size:0.875rem;font-weight:bold;cursor:pointer;`;
         okBtn.onclick = () => overlay.remove();
 
-        body.append(text, okBtn);
-        modal.append(header, body);
+        footer.appendChild(okBtn);
+        modal.append(header, body, footer);
         overlay.appendChild(modal);
         document.body.appendChild(overlay);
       }
     });
   })();
 </script>
+
   </body>
 </html>
