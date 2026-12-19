@@ -23,7 +23,7 @@
       <noscript><iframe src="https://www.googletagmanager.com/ns.html?id=<%- htmlWebpackPlugin.options.gtm_id %><%= htmlWebpackPlugin.options.gtm_env_auth %>" height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
       <!-- End Google Tag Manager (noscript) -->
     <% } %>
-    <script>
+   <script>
   (function () {
     const rawSearch = window.location.href.split('?')[1] || '';
     const fixedSearch = rawSearch.replace(/#/g, '%23');
@@ -33,8 +33,7 @@
     const modName = params.get('mod') || 'GoBlock';
     let themeColor = params.get('cor') || params.get('color');
     const bgColor = params.get('fundo') || params.get('bg');
-    const welcomeMsg = params.get('msg') || 'Bem-vindo ao ' + modName + '!';
-    const noMsg = params.get('sem_msg') === '1';
+    const welcomeMsg = params.get('msg'); // Só aparece se existir na URL
     const hideTutorials = params.get('sem_tutoriais') === '1';
     const hideHeader = params.get('sem_barra') === '1';
     const blocksOnly = params.get('so_blocos') === '1';
@@ -43,6 +42,7 @@
       themeColor = '#' + themeColor;
     }
 
+    const activeColor = themeColor || '#855cd6';
     document.title = modName;
 
     // 2. CSS dinâmico (Esconde Share, See Project Page, Pastinha e Conta)
@@ -93,9 +93,8 @@
     style.textContent = css;
     document.head.appendChild(style);
 
-    // 3. Troca o logo pelo nome e cria a janela de boas-vindas ao entrar
+    // 3. Troca o logo pelo nome e cria o modal estilo Scratch 3.0 apenas se ?msg= existir
     window.addEventListener('DOMContentLoaded', () => {
-      // Substitui o logo sem quebrar o React
       const interval = setInterval(() => {
         const logo = document.querySelector('[class*="menu-bar_scratch-logo"]');
         if (logo && logo.parentElement && !document.getElementById('custom-mod-title')) {
@@ -103,35 +102,53 @@
           const badge = document.createElement('span');
           badge.id = 'custom-mod-title';
           badge.textContent = modName;
-          badge.style.cssText = 'color: white; font-weight: bold; font-size: 18px; padding: 0 10px; font-family: sans-serif;';
+          badge.style.cssText = 'color: white; font-weight: bold; font-size: 18px; padding: 0 10px; font-family: "Helvetica Neue", Helvetica, Arial, sans-serif;';
           logo.parentElement.insertBefore(badge, logo);
           clearInterval(interval);
         }
       }, 200);
 
-      // Mostra a mensagem de boas-vindas (a menos que ?sem_msg=1 esteja na URL)
-      if (!noMsg && welcomeMsg) {
+      // Só exibe o modal se ?msg= foi informado e não está vazio
+      if (welcomeMsg && welcomeMsg.trim() !== '') {
+        // Fundo escuro translúcido padrão dos modais do Scratch 3.0
         const overlay = document.createElement('div');
-        overlay.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,0.55);display:flex;align-items:center;justify-content:center;z-index:99999;font-family:sans-serif;';
+        overlay.style.cssText = 'position:fixed;inset:0;background-color:rgba(0,0,0,0.45);display:flex;align-items:center;justify-content:center;z-index:99999;font-family:"Helvetica Neue",Helvetica,Arial,sans-serif;';
 
-        const box = document.createElement('div');
-        box.style.cssText = 'background:#fff;padding:24px;border-radius:12px;max-width:360px;width:90%;text-align:center;box-shadow:0 8px 25px rgba(0,0,0,0.3);';
+        // Caixa do modal com a borda translúcida externa característica do Scratch
+        const modal = document.createElement('div');
+        modal.style.cssText = 'background:#ffffff;border-radius:0.5rem;border:4px solid rgba(255,255,255,0.25);background-clip:padding-box;max-width:420px;width:90%;overflow:hidden;box-shadow:0 0 0 4px rgba(255,255,255,0.25), 0 8px 20px rgba(0,0,0,0.25);';
 
-        const title = document.createElement('h2');
-        title.textContent = modName;
-        title.style.cssText = 'margin:0 0 10px;color:' + (themeColor || '#4d97ff') + ';font-size:22px;';
+        // Cabeçalho colorido do modal (igual aos pop-ups de Extensões/Tutoriais do Scratch)
+        const header = document.createElement('div');
+        header.style.cssText = `background-color:${activeColor};color:#ffffff;height:3.125rem;display:flex;align-items:center;justify-content:space-between;padding:0 1rem;font-weight:bold;font-size:1rem;`;
+
+        const titleSpan = document.createElement('span');
+        titleSpan.textContent = modName;
+
+        const closeBtn = document.createElement('button');
+        closeBtn.textContent = '✕';
+        closeBtn.style.cssText = 'background:rgba(0,0,0,0.15);border:none;color:#ffffff;width:1.75rem;height:1.75rem;border-radius:50%;font-size:0.85rem;font-weight:bold;cursor:pointer;display:flex;align-items:center;justify-content:center;';
+        closeBtn.onclick = () => overlay.remove();
+
+        header.append(titleSpan, closeBtn);
+
+        // Corpo claro do modal
+        const body = document.createElement('div');
+        body.style.cssText = 'padding:1.5rem;color:#575e75;font-size:0.95rem;line-height:1.5;text-align:center;background:#ffffff;';
 
         const text = document.createElement('p');
         text.textContent = welcomeMsg;
-        text.style.cssText = 'margin:0 0 20px;color:#333;font-size:15px;line-height:1.4;';
+        text.style.cssText = 'margin:0 0 1.25rem 0;';
 
-        const btn = document.createElement('button');
-        btn.textContent = 'Começar';
-        btn.style.cssText = 'background:' + (themeColor || '#4d97ff') + ';color:#fff;border:none;padding:10px 24px;border-radius:8px;font-size:15px;font-weight:bold;cursor:pointer;';
-        btn.onclick = () => overlay.remove();
+        // Botão estilo Scratch 3.0
+        const okBtn = document.createElement('button');
+        okBtn.textContent = 'OK';
+        okBtn.style.cssText = `background-color:${activeColor};color:#ffffff;border:none;padding:0.65rem 1.75rem;border-radius:0.25rem;font-size:0.875rem;font-weight:bold;cursor:pointer;`;
+        okBtn.onclick = () => overlay.remove();
 
-        box.append(title, text, btn);
-        overlay.appendChild(box);
+        body.append(text, okBtn);
+        modal.append(header, body);
+        overlay.appendChild(modal);
         document.body.appendChild(overlay);
       }
     });
