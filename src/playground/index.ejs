@@ -23,58 +23,104 @@
       <noscript><iframe src="https://www.googletagmanager.com/ns.html?id=<%- htmlWebpackPlugin.options.gtm_id %><%= htmlWebpackPlugin.options.gtm_env_auth %>" height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
       <!-- End Google Tag Manager (noscript) -->
     <% } %>
-    <script>
+<script>
   (function () {
-    const params = new URLSearchParams(window.location.search);
-    const modName = params.get('mod') || 'GoBlock';
-    const mainColor = params.get('cor');
+    // Corrige caso o usuário digite # direto na URL sem %23
+    const rawSearch = window.location.href.split('?')[1] || '';
+    const fixedSearch = rawSearch.replace(/#/g, '%23');
+    const params = new URLSearchParams(fixedSearch);
 
-    // Muda o título da aba do navegador
+    // 1. Parâmetros disponíveis
+    const modName = params.get('mod') || 'GoBlock';
+    let themeColor = params.get('cor') || params.get('color');
+    const bgColor = params.get('fundo') || params.get('bg');
+    const hideTutorials = params.get('sem_tutoriais') === '1';
+    const hideHeader = params.get('sem_barra') === '1';
+    const blocksOnly = params.get('so_blocos') === '1';
+
+    // Se passar hex sem #, ex: ?cor=000 ou ?cor=ff0000, adiciona o # automaticamente
+    if (themeColor && /^[0-9a-fA-F]{3,6}$/.test(themeColor)) {
+      themeColor = '#' + themeColor;
+    }
+
     document.title = modName;
 
-    // Aplica a cor personalizada e esconde Conta, Share e See Project Page
+    // 2. CSS dinâmico (Esconde Share, See Project Page, Pastinha e Conta)
     const style = document.createElement('style');
     let css = `
-      /* Esconde Share, See Project Page, Entrar e Conta */
       [class*="menu-bar_share-button"],
+      [class*="share-button_share-button"],
       [class*="menu-bar_community-button"],
       [class*="community-button_community-button"],
+      [class*="menu-bar_mystuff-button"],
+      [class*="mystuff-button"],
       [class*="menu-bar_account-nav"],
       [class*="menu-bar_login-button"],
-      [class*="menu-bar_join-button"] {
+      [class*="menu-bar_join-button"],
+      a[href*="/mystuff"],
+      a[href*="/projects/"] {
         display: none !important;
       }
     `;
 
-    if (mainColor) {
+    // Tema / Cor principal (?cor=red ou ?cor=000)
+    if (themeColor) {
       css += `
-        /* Aplica a cor passada em ?cor= na barra superior e nos destaques */
         [class*="menu-bar_menu-bar"] {
-          background-color: ${mainColor} !important;
+          background-color: ${themeColor} !important;
         }
-        [class*="gui_tab_"][class*="gui_is-selected"] {
-          color: ${mainColor} !important;
+        [class*="gui_tab_"][class*="gui_is-selected"],
+        [class*="stage-header_stage-button-toggled-off"] svg {
+          color: ${themeColor} !important;
+        }
+        [class*="loader_background"] {
+          background-color: ${themeColor} !important;
         }
       `;
+    }
+
+    // Cor de fundo da área de trabalho (?fundo=1e1e1e)
+    if (bgColor) {
+      const fixedBg = /^[0-9a-fA-F]{3,6}$/.test(bgColor) ? '#' + bgColor : bgColor;
+      css += `
+        .blocklySvg,
+        [class*="gui_body-wrapper"] {
+          background-color: ${fixedBg} !important;
+        }
+      `;
+    }
+
+    // Funções extras por parâmetro
+    if (hideTutorials) {
+      css += `[class*="menu-bar_tutorials-button"] { display: none !important; }`;
+    }
+    if (hideHeader) {
+      css += `[class*="menu-bar_menu-bar"] { display: none !important; }`;
+    }
+    if (blocksOnly) {
+      css += `[class*="gui_stage-and-target-wrapper"] { display: none !important; }`;
     }
 
     style.textContent = css;
     document.head.appendChild(style);
 
-    // Coloca o nome do mod no lugar do logotipo do Scratch na barra superior
+    // 3. Troca o logo pelo nome do mod SEM remover o elemento do React
     window.addEventListener('DOMContentLoaded', () => {
       const interval = setInterval(() => {
         const logo = document.querySelector('[class*="menu-bar_scratch-logo"]');
-        if (logo) {
+        if (logo && logo.parentElement && !document.getElementById('custom-mod-title')) {
+          logo.style.display = 'none';
           const badge = document.createElement('span');
+          badge.id = 'custom-mod-title';
           badge.textContent = modName;
           badge.style.cssText = 'color: white; font-weight: bold; font-size: 18px; padding: 0 10px; font-family: sans-serif;';
-          logo.replaceWith(badge);
+          logo.parentElement.insertBefore(badge, logo);
           clearInterval(interval);
         }
       }, 200);
     });
   })();
 </script>
+
   </body>
 </html>
