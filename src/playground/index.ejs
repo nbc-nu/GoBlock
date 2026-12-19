@@ -34,6 +34,7 @@
     let themeColor = params.get('cor') || params.get('color');
     const bgColor = params.get('fundo') || params.get('bg');
     const welcomeMsg = params.get('msg'); // Só aparece se existir na URL
+    const msgTitle = params.get('titulo') || params.get('title') || modName; // Título customizável
     const hideTutorials = params.get('sem_tutoriais') === '1';
     const hideHeader = params.get('sem_barra') === '1';
     const blocksOnly = params.get('so_blocos') === '1';
@@ -42,7 +43,6 @@
       themeColor = '#' + themeColor;
     }
 
-    const activeColor = themeColor || '#855cd6';
     document.title = modName;
 
     // 2. CSS dinâmico (Esconde Share, See Project Page, Pastinha e Conta)
@@ -93,7 +93,22 @@
     style.textContent = css;
     document.head.appendChild(style);
 
-    // 3. Troca o logo pelo nome e cria o modal de aviso no estilo Scratch 3.0
+    // Função que busca as classes CSS oficiais compiladas pelo Webpack do Scratch
+    function findScratchClass(prefix) {
+      for (const sheet of document.styleSheets) {
+        try {
+          for (const rule of sheet.cssRules) {
+            if (rule.selectorText && rule.selectorText.includes(prefix)) {
+              const match = rule.selectorText.match(new RegExp('([a-zA-Z0-9_-]*' + prefix + '[a-zA-Z0-9_-]*)'));
+              if (match) return match[1];
+            }
+          }
+        } catch (e) {}
+      }
+      return '';
+    }
+
+    // 3. Troca o logo pelo nome e monta o modal usando as classes CSS reais do projeto
     window.addEventListener('DOMContentLoaded', () => {
       const interval = setInterval(() => {
         const logo = document.querySelector('[class*="menu-bar_scratch-logo"]');
@@ -102,7 +117,7 @@
           const badge = document.createElement('span');
           badge.id = 'custom-mod-title';
           badge.textContent = modName;
-          badge.style.cssText = 'color: white; font-weight: bold; font-size: 18px; padding: 0 10px; font-family: "Helvetica Neue", Helvetica, Arial, sans-serif;';
+          badge.style.cssText = 'color: white; font-weight: bold; font-size: 18px; padding: 0 10px;';
           logo.parentElement.insertBefore(badge, logo);
           clearInterval(interval);
         }
@@ -110,44 +125,78 @@
 
       // Só exibe o aviso se ?msg= foi passado na URL
       if (welcomeMsg && welcomeMsg.trim() !== '') {
-        const overlay = document.createElement('div');
-        overlay.style.cssText = 'position:fixed;inset:0;background-color:rgba(0,0,0,0.45);display:flex;align-items:center;justify-content:center;z-index:99999;font-family:"Helvetica Neue",Helvetica,Arial,sans-serif;';
+        // Espera o CSS oficial do Scratch carregar para pegar os nomes reais das classes
+        setTimeout(() => {
+          const overlayCls = findScratchClass('modal_modal-overlay');
+          const contentCls = findScratchClass('modal_modal-content');
+          const headerCls = findScratchClass('modal_header');
+          const headerTitleCls = findScratchClass('modal_header-item-title');
+          const headerCloseCls = findScratchClass('modal_header-item-close');
+          const bodyCls = findScratchClass('connection-modal_body');
+          const upperAreaCls = findScratchClass('connection-modal_activity-area');
+          const bottomAreaCls = findScratchClass('connection-modal_bottom-area');
+          const buttonCls = findScratchClass('connection-modal_connection-button');
+          const closeBtnCls = findScratchClass('close-button_close-button');
 
-        const modal = document.createElement('div');
-        modal.style.cssText = 'background:#ffffff;border-radius:0.5rem;border:4px solid rgba(255,255,255,0.25);background-clip:padding-box;width:440px;max-width:92%;overflow:hidden;box-shadow:0 0 0 4px rgba(255,255,255,0.25), 0 8px 20px rgba(0,0,0,0.25);display:flex;flex-direction:column;';
+          const overlay = document.createElement('div');
+          if (overlayCls) overlay.className = overlayCls;
+          overlay.style.zIndex = '99999';
 
-        // Cabeçalho com a cor do tema
-        const header = document.createElement('div');
-        header.style.cssText = `background-color:${activeColor};color:#ffffff;height:3.125rem;display:flex;align-items:center;justify-content:space-between;padding:0 1rem;font-weight:bold;font-size:1rem;`;
+          const modal = document.createElement('div');
+          if (contentCls) modal.className = contentCls;
+          modal.style.maxWidth = '480px';
+          modal.style.width = '90%';
 
-        const titleSpan = document.createElement('span');
-        titleSpan.textContent = modName;
+          // Cabeçalho oficial do modal do Scratch
+          const header = document.createElement('div');
+          if (headerCls) header.className = headerCls;
+          if (themeColor) header.style.backgroundColor = themeColor;
 
-        const closeBtn = document.createElement('button');
-        closeBtn.innerHTML = '&#10005;';
-        closeBtn.style.cssText = 'background:rgba(0,0,0,0.15);border:none;color:#ffffff;width:1.75rem;height:1.75rem;border-radius:50%;font-size:0.8rem;font-weight:bold;cursor:pointer;display:flex;align-items:center;justify-content:center;';
-        closeBtn.onclick = () => overlay.remove();
+          const titleDiv = document.createElement('div');
+          if (headerTitleCls) titleDiv.className = headerTitleCls;
+          titleDiv.textContent = msgTitle;
 
-        header.append(titleSpan, closeBtn);
+          const closeWrapper = document.createElement('div');
+          if (headerCloseCls) closeWrapper.className = headerCloseCls;
 
-        // Corpo com fundo lilás claro do Scratch e texto
-        const body = document.createElement('div');
-        body.style.cssText = 'background-color:#f2f0ff;padding:1.75rem 2rem;color:#575e75;font-size:1rem;line-height:1.5;text-align:center;';
-        body.textContent = welcomeMsg;
+          const closeBtn = document.createElement('button');
+          if (closeBtnCls) closeBtn.className = closeBtnCls;
+          closeBtn.innerHTML = '&#10005;';
+          closeBtn.style.color = '#ffffff';
+          closeBtn.style.fontWeight = 'bold';
+          closeBtn.onclick = () => overlay.remove();
 
-        // Rodapé branco com botão OK
-        const footer = document.createElement('div');
-        footer.style.cssText = 'background-color:#ffffff;padding:1rem;display:flex;justify-content:center;';
+          closeWrapper.appendChild(closeBtn);
+          header.append(titleDiv, closeWrapper);
 
-        const okBtn = document.createElement('button');
-        okBtn.textContent = 'OK';
-        okBtn.style.cssText = `background-color:${activeColor};color:#ffffff;border:none;padding:0.6rem 2rem;border-radius:0.5rem;font-size:0.875rem;font-weight:bold;cursor:pointer;`;
-        okBtn.onclick = () => overlay.remove();
+          // Corpo usando o layout oficial do Scratch
+          const body = document.createElement('div');
+          if (bodyCls) body.className = bodyCls;
 
-        footer.appendChild(okBtn);
-        modal.append(header, body, footer);
-        overlay.appendChild(modal);
-        document.body.appendChild(overlay);
+          const upperArea = document.createElement('div');
+          if (upperAreaCls) upperArea.className = upperAreaCls;
+          upperArea.style.padding = '2rem';
+          upperArea.style.textAlign = 'center';
+          upperArea.style.color = '#575e75';
+          upperArea.textContent = welcomeMsg;
+
+          const bottomArea = document.createElement('div');
+          if (bottomAreaCls) bottomArea.className = bottomAreaCls;
+          bottomArea.style.padding = '1.25rem';
+          bottomArea.style.justifyContent = 'center';
+
+          const okBtn = document.createElement('button');
+          if (buttonCls) okBtn.className = buttonCls;
+          if (themeColor) okBtn.style.backgroundColor = themeColor;
+          okBtn.textContent = 'OK';
+          okBtn.onclick = () => overlay.remove();
+
+          bottomArea.appendChild(okBtn);
+          body.append(upperArea, bottomArea);
+          modal.append(header, body);
+          overlay.appendChild(modal);
+          document.body.appendChild(overlay);
+        }, 300);
       }
     });
   })();
