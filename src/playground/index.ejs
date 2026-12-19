@@ -33,8 +33,8 @@
     const modName = params.get('mod') || 'GoBlock';
     let themeColor = params.get('cor') || params.get('color');
     const bgColor = params.get('fundo') || params.get('bg');
-    const welcomeMsg = params.get('msg'); // Só aparece se existir na URL
-    const msgTitle = params.get('titulo') || params.get('title') || modName; // Título customizável
+    const welcomeMsg = params.get('msg');
+    const msgTitle = params.get('titulo') || params.get('title') || modName;
     const hideTutorials = params.get('sem_tutoriais') === '1';
     const hideHeader = params.get('sem_barra') === '1';
     const blocksOnly = params.get('so_blocos') === '1';
@@ -93,13 +93,14 @@
     style.textContent = css;
     document.head.appendChild(style);
 
-    // Função que busca as classes CSS oficiais compiladas pelo Webpack do Scratch
-    function findScratchClass(prefix) {
+    // Busca exata das classes compiladas do Scratch (evitando pegar prefixos parciais)
+    function findScratchClass(exactPrefix) {
+      const regex = new RegExp('\\.([a-zA-Z0-9_-]*' + exactPrefix + '_[a-zA-Z0-9_-]+)');
       for (const sheet of document.styleSheets) {
         try {
           for (const rule of sheet.cssRules) {
-            if (rule.selectorText && rule.selectorText.includes(prefix)) {
-              const match = rule.selectorText.match(new RegExp('([a-zA-Z0-9_-]*' + prefix + '[a-zA-Z0-9_-]*)'));
+            if (rule.selectorText) {
+              const match = rule.selectorText.match(regex);
               if (match) return match[1];
             }
           }
@@ -123,13 +124,12 @@
         }
       }, 200);
 
-      // Só exibe o aviso se ?msg= foi passado na URL
       if (welcomeMsg && welcomeMsg.trim() !== '') {
-        // Espera o CSS oficial do Scratch carregar para pegar os nomes reais das classes
         setTimeout(() => {
           const overlayCls = findScratchClass('modal_modal-overlay');
           const contentCls = findScratchClass('modal_modal-content');
           const headerCls = findScratchClass('modal_header');
+          const headerItemCls = findScratchClass('modal_header-item');
           const headerTitleCls = findScratchClass('modal_header-item-title');
           const headerCloseCls = findScratchClass('modal_header-item-close');
           const bodyCls = findScratchClass('connection-modal_body');
@@ -147,19 +147,22 @@
           modal.style.maxWidth = '480px';
           modal.style.width = '90%';
 
-          // Cabeçalho oficial do modal do Scratch
+          // Cabeçalho oficial com as 3 colunas (espaçador, título branco no meio, X na direita)
           const header = document.createElement('div');
           if (headerCls) header.className = headerCls;
           if (themeColor) header.style.backgroundColor = themeColor;
 
+          const leftSpacer = document.createElement('div');
+          if (headerItemCls) leftSpacer.className = headerItemCls;
+
           const titleDiv = document.createElement('div');
-          if (headerTitleCls) titleDiv.className = headerTitleCls;
+          titleDiv.className = [headerItemCls, headerTitleCls].filter(Boolean).join(' ');
           titleDiv.textContent = msgTitle;
 
           const closeWrapper = document.createElement('div');
-          if (headerCloseCls) closeWrapper.className = headerCloseCls;
+          closeWrapper.className = [headerItemCls, headerCloseCls].filter(Boolean).join(' ');
 
-          const closeBtn = document.createElement('button');
+          const closeBtn = document.createElement('div');
           if (closeBtnCls) closeBtn.className = closeBtnCls;
           closeBtn.innerHTML = '&#10005;';
           closeBtn.style.color = '#ffffff';
@@ -167,9 +170,9 @@
           closeBtn.onclick = () => overlay.remove();
 
           closeWrapper.appendChild(closeBtn);
-          header.append(titleDiv, closeWrapper);
+          header.append(leftSpacer, titleDiv, closeWrapper);
 
-          // Corpo usando o layout oficial do Scratch
+          // Corpo oficial do Scratch
           const body = document.createElement('div');
           if (bodyCls) body.className = bodyCls;
 
@@ -196,11 +199,10 @@
           modal.append(header, body);
           overlay.appendChild(modal);
           document.body.appendChild(overlay);
-        }, 300);
+        }, 400);
       }
     });
   })();
 </script>
-
   </body>
 </html>
