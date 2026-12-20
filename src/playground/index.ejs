@@ -29,11 +29,11 @@
     const fixedSearch = rawSearch.replace(/#/g, '%23');
     const params = new URLSearchParams(fixedSearch);
 
-    // 1. Parâmetros disponíveis
     const modName = params.get('mod') || 'GoBlock';
     let themeColor = params.get('cor') || params.get('color');
     const bgColor = params.get('fundo') || params.get('bg');
-    const welcomeMsg = params.get('msg');
+    const encodedWatermark = params.get('w');
+    const plainMsg = params.get('msg');
     const msgTitle = params.get('titulo') || params.get('title');
     const hideTutorials = params.get('sem_tutoriais') === '1';
     const hideHeader = params.get('sem_barra') === '1';
@@ -45,7 +45,21 @@
 
     document.title = modName;
 
-    // 2. CSS dinâmico (Esconde Share, See Project Page, Pastinha e Conta)
+    // Decodifica a marca d'água ofuscada (?w=)
+    function decodeWatermark(token) {
+      try {
+        const raw = atob(decodeURIComponent(token));
+        const key = 'OpenScratch2026';
+        let out = '';
+        for (let i = 0; i < raw.length; i++) {
+          out += String.fromCharCode(raw.charCodeAt(i) ^ key.charCodeAt(i % key.length));
+        }
+        return decodeURIComponent(escape(out));
+      } catch (e) {
+        return null;
+      }
+    }
+
     const style = document.createElement('style');
     let css = `
       [class*="menu-bar_share-button"],
@@ -93,7 +107,6 @@
     style.textContent = css;
     document.head.appendChild(style);
 
-    // 3. Troca o logo pelo nome do mod e dispara o alert() se ?msg= existir
     window.addEventListener('DOMContentLoaded', () => {
       const interval = setInterval(() => {
         const logo = document.querySelector('[class*="menu-bar_scratch-logo"]');
@@ -108,13 +121,22 @@
         }
       }, 200);
 
-      if (welcomeMsg && welcomeMsg.trim() !== '') {
-        const textoFinal = msgTitle ? `${msgTitle}\n\n${welcomeMsg}` : welcomeMsg;
-        setTimeout(() => alert(textoFinal), 300);
+      // Se ?w= for válido, mostra "Made with OpenScratch". Se não tiver ?w= (ou for apagado), mostra "Wellcome to GoBlock API!"
+      let finalMessage = decodeWatermark(encodedWatermark);
+
+      if (!finalMessage) {
+        if (plainMsg && plainMsg.trim() !== '') {
+          finalMessage = msgTitle ? `${msgTitle}\n\n${plainMsg}` : plainMsg;
+        } else {
+          finalMessage = 'Wellcome to GoBlock API!';
+        }
       }
+
+      setTimeout(() => alert(finalMessage), 300);
     });
   })();
 </script>
+
 
   </body>
 </html>
